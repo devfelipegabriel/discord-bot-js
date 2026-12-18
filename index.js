@@ -1,39 +1,71 @@
-require('dotenv').config();
-const { Client, Collection, GatewayIntentBits } = require('discord.js');
-const fs = require('fs');
+require("dotenv").config();
+
+const { Client, Collection, GatewayIntentBits } = require("discord.js");
+const fs = require("node:fs");
+const path = require("node:path");
 
 const client = new Client({
-  intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.GuildMembers,
-    GatewayIntentBits.GuildModeration,
-    GatewayIntentBits.MessageContent
-  ]
+    intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.GuildMembers,
+        GatewayIntentBits.GuildModeration,
+        GatewayIntentBits.MessageContent
+    ]
 });
 
 client.commands = new Collection();
+client.slashCommands = new Collection();
 
-/* Carregar comandos */
-const commandFiles = fs.readdirSync('./commands').filter(f => f.endsWith('.js'));
-for (const file of commandFiles) {
-  const command = require(`./commands/${file}`);
-  client.commands.set(command.name, command);
+const prefixCommandsPath = path.join(
+    __dirname, "commands", "prefixCommands"
+);
+
+const prefixFiles = fs.readdirSync(prefixCommandsPath)
+    .filter(file => file.endsWith(".js"));
+
+for (const file of prefixFiles) {
+    const command = require(path.join(prefixCommandsPath, file));
+
+    if (command.name && command.execute) {
+        client.commands.set(command.name, command);
+    }
 }
-console.log("Comandos carregados com sucesso!");
 
-/* Carregar eventos */
-const eventFiles = fs.readdirSync('./events').filter(f => f.endsWith('.js'));
+console.log(`${client.commands.size} Prefix Commands carregados!`);
+
+const slashCommandsPath = path.join(
+    __dirname, "commands", "slashCommands"
+);
+
+const slashFiles = fs.readdirSync(slashCommandsPath)
+    .filter(file => file.endsWith(".js"));
+
+for (const file of slashFiles) {
+    const command = require(path.join(slashCommandsPath, file));
+
+    if (command.data && command.execute) {
+        client.slashCommands.set(command.data.name, command);
+    }
+}
+
+console.log(`${client.slashCommands.size} Slash Commands carregados!`);
+
+const eventsPath = path.join(__dirname, "events");
+
+const eventFiles = fs.readdirSync(eventsPath)
+    .filter(file => file.endsWith(".js"));
+
 for (const file of eventFiles) {
-  const event = require(`./events/${file}`);
- 
-  if (event.once) {
-    client.once(event.name, (...args) => event.execute(...args, client));
-  } else {
-    client.on(event.name, (...args) => event.execute(...args, client));
-  }
-}
-console.log("eventos carregados com sucesso!");
+    const event = require(path.join(eventsPath, file));
 
-console.log("TOKEN carregado?", !!process.env.TOKEN);
+    if (event.once) {
+        client.once(event.name, (...args) => event.execute(...args, client));
+    } else {
+        client.on(event.name, (...args) => event.execute(...args, client));
+    }
+}
+
+console.log(`${eventFiles.length} arquivos de eventos carregados!`);
+
 client.login(process.env.TOKEN);

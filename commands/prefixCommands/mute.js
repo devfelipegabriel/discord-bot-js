@@ -1,7 +1,7 @@
 const { EmbedBuilder, PermissionFlagsBits } = require("discord.js");
-const { commandUsage } = require("../utils/commandUsage");
-const { parseDuration } = require("../utils/parseDuration");
-const { getUserId } = require("../utils/getUserId");
+const { commandUsage } = require("../../utils/commandUsage");
+const { parseDuration } = require("../../utils/parseDuration");
+const { getUserId } = require("../../utils/getUserId");
 
 module.exports = {
     name: "mute",
