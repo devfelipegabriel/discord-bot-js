@@ -14,6 +14,11 @@ module.exports = {
 
             const categoria = cmd.category || "Outros";
 
+            if (
+                cmd.ownerOnly &&
+                message.author.id !== process.env.OWNER_ID
+            ) return;
+
             if (!categorias[categoria]) {
                 categorias[categoria] = [];
             }

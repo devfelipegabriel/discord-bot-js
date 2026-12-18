@@ -1,6 +1,6 @@
 const { EmbedBuilder, PermissionFlagsBits } = require("discord.js");
-const { commandUsage } = require("../utils/commandUsage");
-const { getUserId } = require("../utils/getUserId");
+const { commandUsage } = require("../../utils/commandUsage");
+const { getUserId } = require("../../utils/getUserId");
 
 module.exports = {
     name: "ban",
