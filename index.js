@@ -68,4 +68,14 @@ for (const file of eventFiles) {
 
 console.log(`${eventFiles.length} arquivos de eventos carregados!`);
 
+const pool = require("./database/connection");
+
+pool.query("SELECT NOW()")
+    .then(() => {
+        console.log("PostgreSQL conectado com sucesso!");
+    })
+    .catch(error => {
+        console.error("Erro na conexão:", error.message);
+    });
+    
 client.login(process.env.TOKEN);
