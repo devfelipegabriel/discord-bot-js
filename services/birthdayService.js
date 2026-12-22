@@ -8,7 +8,9 @@ const {
 } = require("../repositories/birthdayRepository");
 
 const {
-    saveChannel
+    saveChannel,
+    getExpiredChannels,
+    markChannelAsDeleted
 } = require("../repositories/birthdayChannelRepository");
 
 async function celebrateBirthdays(client) {
@@ -94,6 +96,43 @@ async function celebrateBirthdays(client) {
     }
 }
 
+async function cleanupExpiredChannels(client) {
+    const channels = await getExpiredChannels();
+
+    for (const record of channels) {
+        try {
+            const channel = await client.channels.fetch(
+                record.channel_id,
+                { force: true }
+            );
+
+            if (channel) {
+                await channel.delete(
+                    "Canal de aniversário expirado"
+                );
+            }
+
+            await markChannelAsDeleted(record.channel_id);
+
+            console.log(
+                `Canal de aniversário excluído: ${record.channel_id}`
+            );
+
+        } catch (error) {
+            if (error.code === RESTJSONErrorCodes.UnknownChannel) {
+                await markChannelAsDeleted(record.channel_id);
+                continue;
+            }
+
+            console.error(
+                `Erro ao excluir canal ${record.channel_id}:`,
+                error
+            );
+        }
+    }
+}
+
 module.exports = {
-    celebrateBirthdays
+    celebrateBirthdays,
+    cleanupExpiredChannels
 };
