@@ -97,9 +97,44 @@ async function getUpcomingBirthdays(guildId, limit = 10) {
     return result.rows;
 }
 
+async function getTodayBirthdays() {
+    const result = await pool.query(`
+        WITH current_day AS (
+            SELECT
+                (NOW() AT TIME ZONE 'America/Sao_Paulo')::DATE AS today
+        )
+        SELECT
+            b.*,
+            s.category_id,
+            s.role_id,
+            EXTRACT(YEAR FROM c.today)::INT AS celebration_year
+        FROM birthdays b
+        INNER JOIN birthday_settings s
+            ON s.guild_id = b.guild_id
+        CROSS JOIN current_day c
+        WHERE b.deleted_at IS NULL
+        AND s.enabled = TRUE
+        AND MAKE_DATE(
+            EXTRACT(YEAR FROM c.today)::INT,
+            b.birth_month,
+            1
+        ) + (b.birth_day - 1) = c.today
+        AND NOT EXISTS (
+            SELECT 1
+            FROM birthday_channels bc
+            WHERE bc.birthday_id = b.id
+            AND bc.celebration_year =
+                EXTRACT(YEAR FROM c.today)::INT
+        );
+    `);
+
+    return result.rows;
+}
+
 module.exports = {
     saveBirthday,
     getBirthday,
     deleteBirthday,
-    getUpcomingBirthdays
+    getUpcomingBirthdays,
+    getTodayBirthdays
 };

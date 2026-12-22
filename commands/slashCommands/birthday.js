@@ -2,15 +2,22 @@ const {
     SlashCommandBuilder,
     EmbedBuilder,
     MessageFlags,
-    InteractionContextType
+    InteractionContextType,
+    ChannelType,
+    PermissionFlagsBits
 } = require("discord.js");
 
 const {
     saveBirthday,
     getBirthday,
     deleteBirthday,
-    getUpcomingBirthdays
+    getUpcomingBirthdays,
 } = require("../../repositories/birthdayRepository");
+
+const {
+    saveSettings,
+    getSettings
+} = require("../../repositories/birthdaySettingsRepository");
 
 const months = [
     "Janeiro",
@@ -75,7 +82,27 @@ module.exports = {
             subcommand
                 .setName("proximos")
                 .setDescription("Veja os próximos aniversariantes do servidor")
-        ),
+        )
+
+        .addSubcommand(subcommand =>
+    subcommand
+        .setName("configurar")
+        .setDescription("Configure o sistema de aniversários")
+        .addChannelOption(option =>
+            option
+                .setName("categoria")
+                .setDescription("Categoria dos canais de aniversário")
+                .addChannelTypes(ChannelType.GuildCategory)
+                .setRequired(true)
+        )
+        .addRoleOption(option =>
+            option
+                .setName("cargo")
+                .setDescription("Cargo mencionado nas comemorações")
+                .setRequired(true)
+        )
+),
+
     async execute(interaction) {
         if (!interaction.inGuild()) return;
 
@@ -213,10 +240,85 @@ module.exports = {
                 });
             }
 
-            default:
+            case "configurar": {
+
+            if (!interaction.memberPermissions.has(
+                PermissionFlagsBits.Administrator
+            )) {
                 return interaction.editReply({
-                    content: "❌ Subcomando desconhecido."
+                    content: "❌ Apenas administradores podem configurar o sistema."
                 });
+            }
+
+            const category = interaction.options.getChannel("categoria");
+            const role = interaction.options.getRole("cargo");
+
+            if (role.id === guildId) {
+                return interaction.editReply({
+                    content: "❌ Não é permitido utilizar o cargo @everyone."
+                });
+            }
+
+            const botMember = interaction.guild.members.me;
+
+            const permissions = category.permissionsFor(botMember);
+
+            if (!permissions?.has([
+                PermissionFlagsBits.ViewChannel,
+                PermissionFlagsBits.ManageChannels,
+                PermissionFlagsBits.SendMessages,
+                PermissionFlagsBits.EmbedLinks
+            ])) {
+                return interaction.editReply({
+                    content: "❌ Não possuo as permissões necessárias nessa categoria."
+                });
+            }
+
+            if (!role.mentionable && !permissions.has(
+                PermissionFlagsBits.MentionEveryone
+            )) {
+                return interaction.editReply({
+                    content: "❌ Não possuo permissão para mencionar esse cargo."
+                });
+            }
+
+            await saveSettings(
+                guildId,
+                category.id,
+                role.id
+            );
+
+            const embed = new EmbedBuilder()
+                .setColor(0x5B2D8B)
+                .setTitle("⚙️ Sistema de aniversários configurado!")
+                .setDescription(
+                    "As configurações foram salvas com sucesso!"
+                )
+                .addFields(
+                    {
+                        name: "📁 Categoria",
+                        value: `<#${category.id}>`,
+                        inline: true
+                    },
+                    {
+                        name: "🔔 Cargo",
+                        value: `<@&${role.id}>`,
+                        inline: true
+                    }
+                )
+                .setThumbnail(interaction.guild.iconURL())
+                .setTimestamp();
+
+            return interaction.editReply({
+                embeds: [embed],
+                allowedMentions: { parse: [] }
+            });
+        }
+
+        default:
+            return interaction.editReply({
+                content: "❌ Subcomando desconhecido."
+            });
         }
     }
 };
