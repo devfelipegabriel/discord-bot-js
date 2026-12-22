@@ -1,10 +1,10 @@
 const {
     startBirthdayJob
-} = require("../jobs/birthdayJob");
+} = require("../jobs/birthdayJob.js");
 
 const {
     startBirthdayCleanupJob
-} = require("../jobs/birthdayCleanupJob");
+} = require("../jobs/birthdayCleanupJob.js");
 
 const { startBirthdayJob } = require("../jobs/birthdayJob");
 module.exports = {
