@@ -6,7 +6,6 @@ const {
     startBirthdayCleanupJob
 } = require("../jobs/birthdayCleanupJob.js");
 
-const { startBirthdayJob } = require("../jobs/birthdayJob");
 module.exports = {
   name: 'clientReady',
   once: true,
